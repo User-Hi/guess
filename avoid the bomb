@@ -1,0 +1,143 @@
+html
+<script>
+    // --- Game Logic (JavaScript) ---
+
+    // Game State Variables
+    let currentStreak = 0;
+    let highScore = 0;
+    let bombIndex = -1; // Index (0, 1, or 2) where the bomb is hidden
+    let isRoundOver = false;
+
+    // DOM Elements
+    const buttons = [
+        document.getElementById('btn-0'),
+        document.getElementById('btn-1'),
+        document.getElementById('btn-2')
+    ];
+    const streakEl = document.getElementById('currentStreak');
+    const highEl = document.getElementById('highScore');
+    const feedbackEl = document.getElementById('feedbackMessage');
+    const actionButtonEl = document.getElementById('actionButton');
+
+    /**
+     * Resets the game state and prepares the next round.
+     */
+    function nextRound() {
+        // 1. Set up the game state
+        isRoundOver = false;
+        
+        // Randomly select one index (0, 1, or 2) for the bomb
+        bombIndex = Math.floor(Math.random() * 3);
+        
+        // 2. Reset Button visuals and state
+        buttons.forEach(btn => {
+            btn.textContent = '?';
+            btn.disabled = false;
+            // Reset colors and add pulsing animation back
+            btn.classList.remove('bg-green-500', 'bg-red-500', 'bg-gray-700', 'disabled');
+            btn.classList.add('bg-indigo-600', 'pulsing');
+        });
+        
+        // 3. Reset Feedback
+        feedbackEl.textContent = 'Choose your button carefully...';
+        feedbackEl.classList.remove('text-red-400', 'text-green-400');
+        feedbackEl.classList.add('text-white');
+        
+        // 4. Hide Next Round button until the choice is made
+        actionButtonEl.classList.add('hidden');
+        actionButtonEl.textContent = 'Continue Streak';
+
+        // 5. Update score display
+        streakEl.textContent = currentStreak;
+        highEl.textContent = highScore;
+        
+        // Console debug
+        console.log(`[DEBUG] New bomb at index: ${bombIndex}`);
+    }
+
+    /**
+     * Handles the user's button click (guess).
+     * @param {number} index - The index of the button clicked (0, 1, or 2).
+     */
+    function handleGuess(index) {
+        if (isRoundOver) return;
+
+        isRoundOver = true; // Block further clicks until the next round
+        
+        // Disable all buttons immediately and stop pulsing
+        buttons.forEach(btn => {
+            btn.disabled = true;
+            btn.classList.remove('pulsing');
+        });
+
+        // Check if the user hit the bomb
+        if (index === bombIndex) {
+            // --- LOSE CONDITION (BOMB) ---
+            
+            // Show the bomb on the chosen button
+            buttons[index].textContent = '💣';
+            buttons[index].classList.remove('bg-indigo-600');
+            buttons[index].classList.add('bg-red-600');
+
+            // Show the safe spots
+            buttons.forEach((btn, i) => {
+                if (i !== bombIndex) {
+                    btn.textContent = '✅';
+                    btn.classList.remove('bg-indigo-600');
+                    btn.classList.add('bg-gray-700', 'disabled');
+                }
+            });
+
+
+            feedbackEl.textContent = `💥 KABOOM! Streak broken at ${currentStreak}.`;
+            // *** FIX STARTS HERE - The user's code was cut off just before this line ***
+            feedbackEl.classList.remove('text-white');
+            feedbackEl.classList.add('text-red-400');
+            
+            // Update High Score if necessary
+            if (currentStreak > highScore) {
+                highScore = currentStreak;
+                highEl.textContent = highScore;
+            }
+            currentStreak = 0; // Reset streak
+            actionButtonEl.textContent = 'Play Again'; // Change action button text
+            
+        } else {
+            // --- WIN CONDITION (SAFE) ---
+            
+            // Show the safe icon on the chosen button
+            buttons[index].textContent = '✅';
+            buttons[index].classList.remove('bg-indigo-600');
+            buttons[index].classList.add('bg-green-600');
+
+            // Mark the other safe spot gray, leave the bomb hidden
+             buttons.forEach((btn, i) => {
+                if (i !== index && i !== bombIndex) {
+                    btn.textContent = '✅';
+                    btn.classList.remove('bg-indigo-600');
+                    btn.classList.add('bg-gray-700', 'disabled');
+                }
+            });
+
+            currentStreak++;
+            streakEl.textContent = currentStreak;
+            feedbackEl.textContent = '🎉 Safe! Keep the streak going.';
+            feedbackEl.classList.remove('text-white');
+            feedbackEl.classList.add('text-green-400');
+        }
+        
+        // Always show the action button at the end of the round
+        actionButtonEl.classList.remove('hidden');
+    }
+
+    // Initialize the first round when the page loads
+    document.addEventListener('DOMContentLoaded', (event) => {
+        // Ensure Tailwind script loads before running nextRound()
+        if (typeof tailwind !== 'undefined') {
+             nextRound();
+        } else {
+            console.error("Tailwind CSS not loaded correctly.");
+        }
+    });
+
+</script>
